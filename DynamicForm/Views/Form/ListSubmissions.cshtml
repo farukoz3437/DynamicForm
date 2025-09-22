@@ -1,0 +1,44 @@
+﻿@using DynamicForm.Entities
+@model IEnumerable<FormSubmission>
+
+@{
+    ViewData["Title"] = "Form Gönderimleri";
+}
+
+<h2>Form Gönderimleri</h2>
+
+<table class="table">
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Form ID</th>
+            <th>Gönderim Verileri</th>
+            <th>Gönderim Tarihi</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var submission in Model)
+        {
+            <tr>
+                <td>@submission.Id</td>
+                <td>@submission.DynamicFormId</td>
+                <td>
+                    @{
+                        // JSON olarak saklanan veriyi Dictionary'e dönüştürüyoruz.
+                        var data = Newtonsoft.Json.JsonConvert.DeserializeObject<Dictionary<string, string>>(submission.SubmissionData);
+                    }
+                    @if (data != null)
+                    {
+                        <ul>
+                            @foreach (var item in data)
+                            {
+                                <li><strong>@item.Key:</strong> @item.Value</li>
+                            }
+                        </ul>
+                    }
+                </td>
+                <td>@submission.SubmittedAt.ToString("g")</td>
+            </tr>
+        }
+    </tbody>
+</table>

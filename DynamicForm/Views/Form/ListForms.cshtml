@@ -1,0 +1,44 @@
+﻿@using DynamicForm.Entities
+@model IEnumerable<DynamicForm>
+@{
+    ViewData["Title"] = "Oluşturulan Formlar";
+}
+
+<h2>Oluşturulan Formlar</h2>
+
+<!-- Yeni Form Oluştur butonu -->
+<div class="mb-3">
+    <a href="@Url.Action("CreateDesigner", "Form")" class="btn btn-success">Yeni Form Oluştur</a>
+</div>
+
+<table class="table">
+    <thead>
+        <tr>
+            <th>Form ID</th>
+            <th>Form Başlığı</th>
+            <th>Detay</th>
+            <th>Düzenle</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach(var form in Model)
+        {
+            <tr>
+                <td>@form.Id</td>
+                <td>@form.Title</td>
+                <td>
+                    <a href="@Url.Action("FillForm", "Form", new { id = form.Id })" class="btn btn-primary">
+                        Detaya Git
+                    </a>
+                </td>
+                <td>
+                    <!-- Düzenle butonu -->
+                    <a href="@Url.Action("CreateDesigner", "Form", new { formId = form.Id })" class="btn btn-warning">
+                        Düzenle
+                    </a>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+

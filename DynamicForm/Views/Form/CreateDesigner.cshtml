@@ -1,0 +1,174 @@
+﻿@using DynamicForm.Entities
+@using DynamicForm.Enums
+@* Views/Form/CreateDesigner.cshtml *@
+@{
+    ViewData["Title"] = "Dinamik Form Oluşturma";
+    var fieldTypes = Enum.GetValues(typeof(FieldType))
+       .Cast<FieldType>()
+       .ToDictionary(d => d.ToString(), d => (int)d);
+
+    var serializedFieldTypes = Json.Serialize(fieldTypes);
+    int index = 1;
+}
+<style>
+    .fieldElement {
+    margin-right: 5px;
+    }
+</style>
+<h2>Dinamik Form Oluşturma</h2>
+
+<form id="formDesigner">
+    <div style="margin:20px;">
+        <label for="Title">Form Başlığı</label>
+        <input type="text" id="Title" name="Title" value="@Model?.Title" required />
+        <input type="hidden"  name="Id" value="@Model?.Id" />
+    </div>
+
+    <div>
+        <h3>Form Alanları</h3>
+        <div style="margin:20px;">
+            <button type="button" id="addField">Yeni Alan Ekle</button>
+        </div>
+        <div id="fields" style="margin:20px;">
+            @if (Model is not null && Model.Fields is not null)
+            {
+                @foreach (var field in Model?.Fields)
+                {
+                    <div class="field">
+                        <select class="fieldElement" id="FieldType" name="FieldType">
+                            <option value="">Seçiniz</option>
+                            @foreach (var fieldType in Enum.GetValues(typeof(FieldType)).Cast<FieldType>())
+                            {
+                                <option value="@(fieldType)" selected="@(field?.FieldType == fieldType ? "selected" : null)">
+                                    @fieldType
+                                </option>
+                            }
+                        </select>
+                        <input class="fieldElement" type="text" name="FieldName" value="@field.FieldName" placeholder="Alan Adı" />
+                        <input class="fieldElement" type="text" name="Label" value="@field.Label" placeholder="Etiket" />
+                        <input class="fieldElement" type="text" name="Options" value="@field.Options" placeholder="Seçenekler" />
+                        <textarea class="fieldElement editor" name="EditorContent" id="editor @index" value="@field.EditorContent"></textarea>
+                        <input type="file" name="Files" class="file-input" />
+                        <input class="fieldElement" type="checkbox" name="IsRequired" @(field.IsRequired ? "checked" : "") /> Zorunlu
+                        <button class="fieldElement removeField" type="button">Sil</button>
+                        <br /><br />
+                    </div>
+                    index++;
+                }
+            }
+
+        </div>
+
+    </div>
+    <button id="formDesigner">Kaydet</button>
+</form>
+
+@section Scripts {
+    <script src="https://cdn.ckeditor.com/4.20.1/standard/ckeditor.js"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script>
+        var fieldTypes = @Html.Raw(serializedFieldTypes);
+
+        $(function() {
+            $(".editor").each(function(index, textarea) {
+                CKEDITOR.replace(textarea.id);
+            });
+
+            var fieldTypeOption="";
+            $.each(fieldTypes, function(key, value) {
+                 fieldTypeOption += `<option value="${value}">${key}</option>`;
+            });
+
+
+            // "Alan Ekle" butonuyla yeni form alanı ekleme
+            $("#addField").click(function(){
+            var editorElements = $(".editor");
+            console.log("editorElements",editorElements)
+            console.log("editorElements length",editorElements.length)
+            var newEditorIndex=editorElements.length+1;
+                
+            var fieldHtml =`
+                    <div class="field">
+                        <select name="FieldType" class="fieldElement">
+                        ${fieldTypeOption}
+                        </select>
+                        <input class="fieldElement" type="text" name="FieldName" placeholder="Alan Adı (örn. firstName)" />
+                        <input class="fieldElement" type="text" name="Label" placeholder="Alan Etiketi (Label)" />
+                        <input class="fieldElement" type="text" name="Options" placeholder="Seçenekler (virgül ile ayırın, sadece select, radio, checkbox için)" />
+                        <textarea class="fieldElement editor" name="EditorContent" id="Editor ${newEditorIndex}"></textarea>
+                        <input type="file" name="Files" class="file-input" />
+                        <input class="fieldElement" type="checkbox" name="IsRequired" /> Zorunlu
+                        <button class="fieldElement"  type="button" class="removeField">Sil</button>
+                        <br/><br/>
+                    </div>
+                `;
+                $("#fields").append(fieldHtml);
+
+                $(".editor").each(function(index, textarea) {
+                  CKEDITOR.replace(textarea.id);
+                });
+
+
+            });
+
+
+            // Form tasarım verilerini JSON formatında gönderiyoruz.
+            $("#formDesigner").submit(function(e){
+                e.preventDefault();
+                let formData = new FormData();
+                var formDataObject = {
+                    Id:$("input[name='Id']").val(),
+                    Title: $("input[name='Title']").val(),
+                    Fields: []
+                };
+
+                $(".field").each(function(){
+                     var editorId = $(this).find("textarea.editor").attr("id");
+                     var editorContent = CKEDITOR.instances[editorId] ? CKEDITOR.instances[editorId].getData() : '';
+                     console.log("editorContent",editorContent)
+                    formDataObject.Fields.push({
+                        FieldType: $(this).find("select[name='FieldType']").val(),
+                        FieldName: $(this).find("input[name='FieldName']").val(),
+                        Label: $(this).find("input[name='Label']").val(),
+                        Options: $(this).find("input[name='Options']").val(),
+                        EditorContent:editorContent
+                    });
+                });
+
+                // Dinamik olarak eklenen dosyaları FormData'ya ekle
+                $(".file-input").each(function () {
+                      if (this.files.length > 0) {
+                          formData.append("Files", this.files[0]); // Normal dosya ekleme
+                      } else {
+                          formData.append("Files", new Blob(), "empty-file.txt"); // Boş dosya ekleme
+                      }
+                });
+
+                formData.append("form", JSON.stringify(formDataObject));
+                console.log("formData",formData)
+                $.ajax({
+                    url: '@Url.Action("CreateForm", "Form")',
+                    type: 'POST',
+                    data: formData,
+                    processData: false,
+                    contentType: false,
+                    success: function(response){
+                        alert("Form oluşturuldu! Form ID: " + response);
+                        // Oluşturulan formu doldurma ekranına yönlendirme:
+                        window.location.href = '@Url.Action("FillForm", "Form")/' + response;
+                    },
+                    error: function(){
+                        alert("Hata oluştu!");
+                    }
+                });
+            });
+
+
+
+
+        });
+
+
+    </script>
+}
+

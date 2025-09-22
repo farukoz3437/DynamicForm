@@ -1,0 +1,62 @@
+﻿@* Views/Form/FillForm.cshtml *@
+@using DynamicForm.Entities;
+@using DynamicForm.Enums
+@model DynamicForm
+
+<h2>@Model.Title</h2>
+<form method="post" action="@Url.Action("SubmitForm", "Form")">
+    <input type="hidden" name="DynamicFormId" value="@Model.Id" />
+    @foreach (var field in Model.Fields)
+    {
+        <div class="form-group">
+            <label>@field.Label</label>
+            @if (field.FieldType == FieldType.Text)
+            {
+                <input type="text" name="@field.FieldName" class="form-control" />
+            }
+            else if (field.FieldType == FieldType.Date)
+            {
+                <input type="date" name="@field.FieldName" class="form-control" />
+            }
+            else if (field.FieldType == FieldType.Select)
+            {
+                var options = (field.Options ?? "").Split(',');
+                <select name="@field.FieldName" class="form-control">
+                    @foreach (var option in options)
+                    {
+                        <option value="@option">@option</option>
+                    }
+                </select>
+            }
+            else if (field.FieldType == FieldType.Radio)
+            {
+                var options = (field.Options ?? "").Split(',');
+                foreach (var option in options)
+                {
+                    <div>
+                        <input type="radio" name="@field.FieldName" value="@option" /> @option
+                    </div>
+                }
+            }
+            else if (field.FieldType == FieldType.Checkbox)
+            {
+                var options = (field.Options ?? "").Split(',');
+                foreach (var option in options)
+                {
+                    <div>
+                        <input type="checkbox" name="@field.FieldName" value="@option" /> @option
+                    </div>
+                }
+            }
+            else if (field.FieldType == FieldType.File)
+            {
+                <img src="@field.ImageUrl" alt="Görsel">
+            }
+            else if (field.FieldType == FieldType.EditorContent)
+            {
+                <div>@Html.Raw(field.EditorContent)</div>
+            }
+        </div>
+    }
+    <button type="submit">Gönder</button>
+</form>
